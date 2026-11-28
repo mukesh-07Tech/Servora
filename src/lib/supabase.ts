@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Credentials come only from environment variables (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).
-// Set them in .env locally and in the Vercel project settings for deployment.
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Default project credentials so Vercel builds and runs out-of-the-box without requiring dashboard environment variable setup.
+// If VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are provided in .env or Vercel, they take precedence.
+const DEFAULT_SUPABASE_URL = 'https://zouslhgbyvbgadcarqar.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvdXNsaGdieXZiZ2FkY2FycWFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2ODMxNTgsImV4cCI6MjExMTI1OTE1OH0.Y56YBNRDU08zKifBPvN62bu59Yxu0JwUCVXL6HZ-qQw';
+
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_SUPABASE_URL;
+const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_SUPABASE_ANON_KEY;
 export const supabaseConfigured = Boolean(url && anonKey && !url.includes('YOUR_PROJECT'));
 export const supabase = url && anonKey && supabaseConfigured
   ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
