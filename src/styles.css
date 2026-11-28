@@ -5697,6 +5697,127 @@ body.app-route #demo {
   top: 24px;
 }
 
+@media (max-width: 1024px) {
+  .desktop-only-panel {
+    display: none !important;
+  }
+}
+
+/* Floating bottom cart bar for normal dine-in order (always fixed to viewport via portal) */
+.normal-dine-floating-cart-bar {
+  position: fixed !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  width: calc(100% - 28px) !important;
+  max-width: 480px !important;
+  height: 58px !important;
+  padding: 0 20px !important;
+  border-radius: 18px !important;
+  border: 0 !important;
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-shadow: 0 12px 32px rgba(194, 65, 12, 0.45) !important;
+  cursor: pointer !important;
+  z-index: 999999 !important;
+  animation: cm-bar-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.normal-dine-floating-cart-bar .floating-cart-count,
+.normal-dine-floating-cart-bar .floating-cart-total {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.normal-dine-floating-cart-bar .floating-cart-total b {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+/* Slide-up modal sheet for normal dine-in order (always fixed to bottom of screen via portal) */
+.normal-dine-cart-sheet {
+  position: fixed !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  max-height: 86vh !important;
+  background: #ffffff !important;
+  border-radius: 26px 26px 0 0 !important;
+  box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.35) !important;
+  z-index: 1000000 !important;
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+  animation: cm-sheet-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  overflow-y: auto !important;
+}
+
+.normal-dine-cart-sheet .order-panel-lines {
+  max-height: 45vh !important;
+  overflow-y: auto !important;
+}
+
+.normal-dine-cart-sheet .sheet-close-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: #f4ece4 !important;
+  border: 0 !important;
+  color: #5a3825 !important;
+  cursor: pointer !important;
+}
+
+.cart-sheet-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(30, 12, 4, 0.55) !important;
+  backdrop-filter: blur(2px) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  z-index: 999998 !important;
+  animation: cm-fade-in 0.2s ease-out !important;
+}
+
+@keyframes cm-bar-pop {
+  from {
+    transform: translate(-50%, 40px) scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cm-sheet-up {
+  from {
+    transform: translate(-50%, 100%);
+  }
+  to {
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes cm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .order-panel-header {
   margin-bottom: 16px;
   padding-bottom: 12px;

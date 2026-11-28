@@ -25,7 +25,8 @@ import {
   UserCheck,
   Users,
   Utensils,
-  X
+  X,
+  XCircle
 } from 'lucide-react';
 import { getCached, getOrders, getStaffList, updateOrderStatus, updateOrderPaymentStatus, getPendingCancellationRequests, approveOrderCancellation, rejectOrderCancellation, CancellationRequestInfo } from '../lib/data';
 import { supabase } from '../lib/supabase';
@@ -1591,6 +1592,7 @@ export function KitchenAdminPage({ setNotice }: { setNotice?: (n: any) => void }
               const gstVal = dbTax > 0 ? dbTax : Math.round(subtotalVal * 0.05);
               const totalVal = (dbTotal > 0 && dbTotal >= subtotalVal) ? dbTotal : (subtotalVal + gstVal);
               const isPaid = selectedHistoryOrder.payment_status === 'paid';
+              const isCancelled = selectedHistoryOrder.status === 'cancelled' || selectedHistoryOrder.payment_status === 'cancelled';
 
               return (
                 <>
@@ -1609,15 +1611,20 @@ export function KitchenAdminPage({ setNotice }: { setNotice?: (n: any) => void }
                     </div>
                     <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid #f6ecdf', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: 12, color: '#7c5841' }}>Payment Status:</span>
-                      <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 800, background: isPaid ? '#dcfce7' : '#fef3c7', color: isPaid ? '#15803d' : '#b45309', textTransform: 'uppercase' }}>
-                        {isPaid ? 'PAID & SETTLED' : 'UNPAID (OFFLINE)'}
+                      <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 800, background: isPaid ? '#dcfce7' : isCancelled ? '#fee2e2' : '#fef3c7', color: isPaid ? '#15803d' : isCancelled ? '#b91c1c' : '#b45309', textTransform: 'uppercase' }}>
+                        {isPaid ? 'PAID & SETTLED' : isCancelled ? 'CANCELLED' : 'UNPAID (OFFLINE)'}
                       </span>
                     </div>
                   </div>
 
                   {/* Modal Actions */}
                   <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                    {!isPaid && (
+                    {isCancelled && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#fee2e2', color: '#b91c1c', fontSize: 13, fontWeight: 700 }}>
+                        <XCircle size={15} /> Order / Payment Cancelled
+                      </div>
+                    )}
+                    {!isPaid && !isCancelled && (
                       <button
                         type="button"
                         onClick={async () => {

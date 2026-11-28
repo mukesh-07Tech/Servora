@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -3851,6 +3852,7 @@ function KitchenBoard({
               const gstVal = dbTax > 0 ? dbTax : Math.round(subtotalVal * 0.05);
               const totalVal = (dbTotal > 0 && dbTotal >= subtotalVal) ? dbTotal : (subtotalVal + gstVal);
               const isPaid = selectedHistoryOrder.payment_status === 'paid';
+              const isCancelled = selectedHistoryOrder.status === 'cancelled' || selectedHistoryOrder.payment_status === 'cancelled';
 
               return (
                 <>
@@ -3869,15 +3871,20 @@ function KitchenBoard({
                     </div>
                     <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid #f6ecdf', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: 12, color: '#7c5841' }}>Payment Status:</span>
-                      <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 800, background: isPaid ? '#dcfce7' : '#fef3c7', color: isPaid ? '#15803d' : '#b45309', textTransform: 'uppercase' }}>
-                        {isPaid ? 'PAID & SETTLED' : 'UNPAID (OFFLINE)'}
+                      <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 800, background: isPaid ? '#dcfce7' : isCancelled ? '#fee2e2' : '#fef3c7', color: isPaid ? '#15803d' : isCancelled ? '#b91c1c' : '#b45309', textTransform: 'uppercase' }}>
+                        {isPaid ? 'PAID & SETTLED' : isCancelled ? 'CANCELLED' : 'UNPAID (OFFLINE)'}
                       </span>
                     </div>
                   </div>
 
                   {/* Modal Actions */}
                   <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                    {!isPaid && (
+                    {isCancelled && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#fee2e2', color: '#b91c1c', fontSize: 13, fontWeight: 700 }}>
+                        <XCircle size={15} /> Order / Payment Cancelled
+                      </div>
+                    )}
+                    {!isPaid && !isCancelled && (
                       <button
                         type="button"
                         onClick={async () => {
@@ -6620,6 +6627,90 @@ function CustomerPage({
     }
   }
 
+  const orderCartContent = (
+    <>
+      {cart.length === 0 ? (
+        <div className="order-panel-empty">
+          <p>No dishes in cart yet.</p>
+          <small>Tap "+ Add" on any dish to begin your table order.</small>
+        </div>
+      ) : (
+        <>
+          <div className="order-panel-lines">
+            {cart.map(line => (
+              <div className="order-cart-line" key={line.item.id}>
+                {line.item.image_url ? (
+                  <img src={line.item.image_url} alt="" className="order-cart-thumb" loading="lazy" />
+                ) : (
+                  <span className="order-cart-thumb order-cart-thumb-empty" aria-hidden="true"><Utensils size={18} /></span>
+                )}
+                <div className="order-cart-details">
+                  <b className="cart-item-name">{line.item.name}</b>
+                  <span className="cart-item-unit-price">₹{line.item.price}</span>
+                </div>
+
+                <div className="order-line-stepper">
+                  <button
+                    type="button"
+                    className="cart-step-btn"
+                    onClick={() => updateQuantity(line.item.id, -1)}
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span className="cart-step-num">{line.quantity}</span>
+                  <button
+                    type="button"
+                    className="cart-step-btn"
+                    onClick={() => updateQuantity(line.item.id, 1)}
+                  >
+                    <Plus size={13} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="cart-delete-btn"
+                  onClick={() => removeFromCart(line.item.id)}
+                  title="Remove item"
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Trash2 size={15} style={{ color: '#dc2626' }} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="order-panel-bill">
+            <div className="bill-sub-line">
+              <span>Items Total</span>
+              <b>₹{itemsTotal}</b>
+            </div>
+            <div className="bill-sub-line">
+              <span>GST (5%)</span>
+              <b>₹{gstAmount}</b>
+            </div>
+            <div className="bill-divider" />
+            <div className="bill-grand-line">
+              <span>Total</span>
+              <strong className="grand-price">₹{grandTotal}</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="order-panel-submit-btn"
+            onClick={() => submitOrder()}
+            disabled={busy || cart.length === 0}
+          >
+            <ChefHat size={20} className="submit-cloche" />
+            <span>{busy ? 'Placing Order…' : 'Place Order'}</span>
+            <ArrowRight size={20} className="submit-arrow" />
+          </button>
+        </>
+      )}
+    </>
+  );
+
   return (
     <div className="customer-page-wrapper">
       {/* High-Tech QR Scanner Modal */}
@@ -7688,11 +7779,7 @@ function CustomerPage({
                 <button
                   type="button"
                   className="menu-cart-pill-btn"
-                  onClick={() => {
-                    if (window.matchMedia('(max-width: 1024px)').matches) { setCartSheetOpen(true); return; }
-                    const el = document.getElementById('sticky-order-panel');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  onClick={() => setCartSheetOpen(true)}
                   title="View Cart"
                 >
                   <ShoppingBag size={18} />
@@ -7967,8 +8054,42 @@ function CustomerPage({
                 </div>
               </div>
 
-              {/* Right Column: "Your Order" Sticky Panel */}
-              <aside className={`sticky-order-panel${cartSheetOpen ? ' sheet-open' : ''}`} id="sticky-order-panel">
+              {/* Right Column: "Your Order" Sticky Panel (Desktop wide screen) */}
+              <aside className="sticky-order-panel desktop-only-panel" id="sticky-order-panel">
+                <div className="order-panel-header">
+                  <div className="order-panel-title">
+                    <ShoppingBag size={20} className="panel-cart-icon" />
+                    <h4>Your Order ({totalItems})</h4>
+                  </div>
+                </div>
+                {orderCartContent}
+              </aside>
+            </div>
+          </div>
+
+          {/* Floating View Order Bottom Bar - PORTALED TO DOCUMENT.BODY so it always floats above everything */}
+          {customerReady && !order && totalItems > 0 && !cartSheetOpen && createPortal(
+            <button
+              type="button"
+              className="normal-dine-floating-cart-bar"
+              onClick={() => setCartSheetOpen(true)}
+              aria-label="View Order"
+            >
+              <span className="floating-cart-count">
+                <ShoppingBag size={18} /> {totalItems} {totalItems === 1 ? 'item' : 'items'}
+              </span>
+              <span className="floating-cart-total">
+                View order <b>₹{grandTotal}</b> <ArrowRight size={16} />
+              </span>
+            </button>,
+            document.body
+          )}
+
+          {/* Slide-Up Order Confirmation Sheet - PORTALED TO DOCUMENT.BODY */}
+          {customerReady && !order && cartSheetOpen && createPortal(
+            <>
+              <div className="cart-sheet-backdrop" onClick={() => setCartSheetOpen(false)} />
+              <aside className="normal-dine-cart-sheet sheet-open" id="normal-dine-cart-sheet" role="dialog" aria-modal="true">
                 <span className="sheet-grab" aria-hidden="true" />
                 <div className="order-panel-header">
                   <div className="order-panel-title">
@@ -7979,96 +8100,11 @@ function CustomerPage({
                     <X size={18} />
                   </button>
                 </div>
-
-                {cart.length === 0 ? (
-                  <div className="order-panel-empty">
-                    <p>No dishes in cart yet.</p>
-                    <small>Tap "+ Add" on any dish to begin your table order.</small>
-                  </div>
-                ) : (
-                  <>
-                    <div className="order-panel-lines">
-                      {cart.map(line => (
-                        <div className="order-cart-line" key={line.item.id}>
-                          {line.item.image_url ? (
-                            <img src={line.item.image_url} alt="" className="order-cart-thumb" loading="lazy" />
-                          ) : (
-                            <span className="order-cart-thumb order-cart-thumb-empty" aria-hidden="true"><Utensils size={18} /></span>
-                          )}
-                          <div className="order-cart-details">
-                            <b className="cart-item-name">{line.item.name}</b>
-                            <span className="cart-item-unit-price">₹{line.item.price}</span>
-                          </div>
-
-                          <div className="order-line-stepper">
-                            <button
-                              type="button"
-                              className="cart-step-btn"
-                              onClick={() => updateQuantity(line.item.id, -1)}
-                            >
-                              <Minus size={13} />
-                            </button>
-                            <span className="cart-step-num">{line.quantity}</span>
-                            <button
-                              type="button"
-                              className="cart-step-btn"
-                              onClick={() => updateQuantity(line.item.id, 1)}
-                            >
-                              <Plus size={13} />
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            className="cart-delete-btn"
-                            onClick={() => removeFromCart(line.item.id)}
-                            title="Remove item"
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                          >
-                            <Trash2 size={15} style={{ color: '#dc2626' }} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="order-panel-bill">
-                      <div className="bill-sub-line">
-                        <span>Items Total</span>
-                        <b>₹{itemsTotal}</b>
-                      </div>
-                      <div className="bill-sub-line">
-                        <span>GST (5%)</span>
-                        <b>₹{gstAmount}</b>
-                      </div>
-                      <div className="bill-divider" />
-                      <div className="bill-grand-line">
-                        <span>Total</span>
-                        <strong className="grand-price">₹{grandTotal}</strong>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="order-panel-submit-btn"
-                      onClick={() => submitOrder()}
-                      disabled={busy || cart.length === 0}
-                    >
-                      <ChefHat size={20} className="submit-cloche" />
-                      <span>{busy ? 'Placing Order…' : 'Place Order'}</span>
-                      <ArrowRight size={20} className="submit-arrow" />
-                    </button>
-                  </>
-                )}
+                {orderCartContent}
               </aside>
-              {cartSheetOpen && <div className="cart-sheet-backdrop" onClick={() => setCartSheetOpen(false)} />}
-            </div>
-            {totalItems > 0 && !cartSheetOpen && (
-              <button type="button" className="mobile-cart-bar" onClick={() => setCartSheetOpen(true)}>
-                <span className="mobile-cart-count"><ShoppingBag size={18} /> {totalItems} {totalItems === 1 ? 'item' : 'items'}</span>
-                <span className="mobile-cart-total">View order <b>₹{grandTotal}</b> <ArrowRight size={16} /></span>
-              </button>
-            )}
-          </div>
+            </>,
+            document.body
+          )}
         </div>
       )}
       {/* POPUP PAYMENT MODAL (DOES NOT REDIRECT OR LINK AWAY) */}

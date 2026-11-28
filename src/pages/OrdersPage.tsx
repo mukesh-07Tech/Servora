@@ -22,6 +22,7 @@ import {
   Users,
   Utensils,
   X,
+  XCircle,
   AlertTriangle
 } from 'lucide-react';
 import { DEFAULT_MENU, getCached, getMenu, getOrders, updateOrderStatus, updateOrderPaymentStatus, getPendingCancellationRequests, approveOrderCancellation, rejectOrderCancellation, CancellationRequestInfo } from '../lib/data';
@@ -1013,34 +1014,47 @@ Total: ₹${Number(activeOrder.total || 0).toFixed(2)}
                   </div>
                 )}
 
-                {activeOrder.payment_status !== 'paid' ? (
-                  <button
-                    type="button"
-                    className="drawer-main-status-btn"
-                    style={{ background: '#16a34a', color: '#ffffff', marginTop: 10 }}
-                    onClick={async () => {
-                      if (!activeOrder?.id) return;
-                      setUpdating(true);
-                      try {
-                        await updateOrderPaymentStatus(activeOrder.id, 'paid', 'cash', true);
-                        setSelectedOrder((prev: any) => prev ? { ...prev, payment_status: 'paid', status: 'completed' } : null);
-                        if (setNotice) setNotice({ text: `Order #SVR${activeOrder.order_number} marked as Paid (Offline Cash / Counter settled).`, kind: 'success' });
-                        await loadData();
-                      } catch (err: any) {
-                        if (setNotice) setNotice({ text: err.message || 'Failed to update payment status.', kind: 'error' });
-                      } finally {
-                        setUpdating(false);
-                      }
-                    }}
-                    disabled={updating}
-                  >
-                    <CheckCircle2 size={16} /> Mark as Paid (Offline Cash / Counter)
-                  </button>
-                ) : (
-                  <div style={{ marginTop: 10, padding: '10px 14px', borderRadius: 8, background: '#dcfce7', color: '#15803d', fontSize: 13, fontWeight: 800, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <CheckCircle2 size={15} /> Bill Paid &amp; Settled
-                  </div>
-                )}
+                {(() => {
+                  const isCancelled = activeOrder.status === 'cancelled' || activeOrder.payment_status === 'cancelled';
+                  if (isCancelled) {
+                    return (
+                      <div style={{ marginTop: 10, padding: '10px 14px', borderRadius: 8, background: '#fee2e2', color: '#b91c1c', fontSize: 13, fontWeight: 800, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <XCircle size={15} /> Order &amp; Payment Cancelled
+                      </div>
+                    );
+                  }
+                  if (activeOrder.payment_status !== 'paid') {
+                    return (
+                      <button
+                        type="button"
+                        className="drawer-main-status-btn"
+                        style={{ background: '#16a34a', color: '#ffffff', marginTop: 10 }}
+                        onClick={async () => {
+                          if (!activeOrder?.id) return;
+                          setUpdating(true);
+                          try {
+                            await updateOrderPaymentStatus(activeOrder.id, 'paid', 'cash', true);
+                            setSelectedOrder((prev: any) => prev ? { ...prev, payment_status: 'paid', status: 'completed' } : null);
+                            if (setNotice) setNotice({ text: `Order #SVR${activeOrder.order_number} marked as Paid (Offline Cash / Counter settled).`, kind: 'success' });
+                            await loadData();
+                          } catch (err: any) {
+                            if (setNotice) setNotice({ text: err.message || 'Failed to update payment status.', kind: 'error' });
+                          } finally {
+                            setUpdating(false);
+                          }
+                        }}
+                        disabled={updating}
+                      >
+                        <CheckCircle2 size={16} /> Mark as Paid (Offline Cash / Counter)
+                      </button>
+                    );
+                  }
+                  return (
+                    <div style={{ marginTop: 10, padding: '10px 14px', borderRadius: 8, background: '#dcfce7', color: '#15803d', fontSize: 13, fontWeight: 800, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <CheckCircle2 size={15} /> Bill Paid &amp; Settled
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
