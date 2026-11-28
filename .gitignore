@@ -1,7 +1,16 @@
 node_modules
 dist
+*.tsbuildinfo
+
+# Environment variables (do not commit secrets)
+.env
 .env.local
 .env.*.local
+.env.production
+.env.development
+!.env.example
+
+# System & temporary files
 .DS_Store
-*.tsbuildinfo
 scratch/
+
